@@ -1,0 +1,25 @@
+name: bliptrace_flutter
+description: Flutter SDK for Bliptrace — captures Dart/Flutter errors, keeps them on disk while offline and ships them to the Bliptrace ingest API.
+version: 1.0.0
+homepage: https://bliptrace.com
+repository: https://github.com/bliptrace/bliptrace-flutter
+issue_tracker: https://github.com/bliptrace/bliptrace-flutter/issues
+topics: [error-tracking, crash-reporting, observability, monitoring]
+
+environment:
+  sdk: ">=3.4.0 <4.0.0"
+  flutter: ">=3.22.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  device_info_plus: ">=10.0.0 <14.0.0"
+  http: ^1.2.0
+  package_info_plus: ">=8.0.0 <11.0.0"
+  path_provider: ^2.1.0
+  stack_trace: ^1.11.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ">=4.0.0 <7.0.0"
