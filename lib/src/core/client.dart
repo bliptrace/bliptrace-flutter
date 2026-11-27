@@ -23,6 +23,9 @@ class BliptraceClient {
   final Map<String, String> tags = {};
   final Queue<Map<String, Object?>> _breadcrumbs = Queue();
   String? userId;
+
+  /// Used when [BliptraceOptions.release] is not set; init fills it from the app's version.
+  String? defaultRelease;
   Future<void>? _flushing;
 
   late final Set<String> _scrubKeys = options.scrubKeys.map((k) => k.toLowerCase()).toSet();
@@ -85,7 +88,7 @@ class BliptraceClient {
       'runtime': {'name': 'dart', 'version': Platform.version.split(' ').first},
       'sdk': {'name': sdkName, 'version': sdkVersion},
       'environment': options.environment,
-      'release': options.release,
+      'release': options.release ?? defaultRelease,
       'level': levels.contains(level) ? level : 'error',
       'exception': {
         'type': type.isEmpty ? 'Error' : type,

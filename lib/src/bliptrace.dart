@@ -101,6 +101,7 @@ class Bliptrace {
       final pkg = await PackageInfo.fromPlatform();
       c.custom['app'] = {'version': pkg.version, 'build_number': pkg.buildNumber, 'package': pkg.packageName};
       c.tags['app_version'] = '${pkg.version}+${pkg.buildNumber}';
+      c.defaultRelease = '${pkg.packageName}@${pkg.version}+${pkg.buildNumber}';
     } catch (_) {}
     c.inAppPackages.addAll(o.inAppPackages);
     if (c.inAppPackages.isEmpty && _callerPackage != null) c.inAppPackages.add(_callerPackage!);

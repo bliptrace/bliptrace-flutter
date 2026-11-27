@@ -114,6 +114,13 @@ void main() {
       expect((e['exception'] as Map)['type'], 'StateError');
     });
 
+    test('release falls back to defaultRelease only when options.release is unset', () {
+      final c = client(FakeTransport([202]), o: BliptraceOptions(key: 'k'))..defaultRelease = 'my.app@1.2.8+13';
+      expect(c.build('E', 'm', null, 'error', null)['release'], 'my.app@1.2.8+13');
+      final pinned = client(FakeTransport([202]))..defaultRelease = 'ignored';
+      expect(pinned.build('E', 'm', null, 'error', null)['release'], 'shop@1.0.0');
+    });
+
     test('breadcrumbs are a bounded ring buffer', () {
       final c = client(FakeTransport([202]), o: BliptraceOptions(key: 'k', maxBreadcrumbs: 2));
       for (var i = 0; i < 5; i++) {

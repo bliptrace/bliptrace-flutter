@@ -66,7 +66,7 @@ await Bliptrace.captureMessage('Payment retried', level: 'warning');
 | `key` | required | Ingest key from your project. Empty = SDK off |
 | `endpoint` | `https://ingest.bliptrace.com` | The SDK posts to `{endpoint}/v1/ingest` |
 | `environment` | `production` | |
-| `release` | null | e.g. `my_app@1.4.0+42`; enables release health |
+| `release` | `<package>@<version>+<build>` from the app | override, e.g. `my_app@1.4.0+42`; drives release health |
 | `enabled` | `true` | |
 | `sampleRate` | `1.0` | Applies to `debug`/`info`/`warning`; `error` and `fatal` are always sent |
 | `maxFrames` / `maxMessage` | 30 / 2000 | Size caps |
