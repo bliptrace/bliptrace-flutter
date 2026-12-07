@@ -87,8 +87,9 @@ class HangWatchdog {
   }
 }
 
-/// Ticks missed before it is a hang: [HangWatchdog.threshold] / interval.
-const _limit = 4;
+/// Ticks without a beat before it is a hang: the first may fall right after a
+/// beat, so it takes one more than threshold / interval.
+const _limit = 5;
 
 void _watch((SendPort, String, int) args) {
   final (main, dir, micros) = args;
@@ -136,7 +137,7 @@ void _watch((SendPort, String, int) args) {
           ...context,
           'custom': {
             ...custom,
-            'hang': {'at_least_ms': missed * interval.inMilliseconds},
+            'hang': {'at_least_ms': (missed - 1) * interval.inMilliseconds},
           },
         },
       };
