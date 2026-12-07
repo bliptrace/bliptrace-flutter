@@ -68,7 +68,7 @@ void main() {
     expect(event['exception'], containsPair('message', 'App not responding on /flyover'));
     expect(event['fingerprint_hint'], 'AppHang on /flyover');
     expect((event['breadcrumbs'] as List).last['message'], 'push /flyover');
-    expect(event['context']['custom']['hang']['at_least_ms'], greaterThanOrEqualTo(800));
+    expect(event['context']['custom']['hang']['at_least_ms'], inInclusiveRange(800, 1600));
 
     await _wait(300);
     expect(recovered, 1);
