@@ -24,6 +24,12 @@ class BliptraceClient {
   final Queue<Map<String, Object?>> _breadcrumbs = Queue();
   String? userId;
 
+  /// The screen on top, set by `BliptraceNavigatorObserver`.
+  String? screen;
+
+  /// Called after each breadcrumb.
+  void Function()? onBreadcrumb;
+
   /// Used when [BliptraceOptions.release] is not set; init fills it from the app's version.
   String? defaultRelease;
   Future<void>? _flushing;
@@ -43,6 +49,7 @@ class BliptraceClient {
     while (_breadcrumbs.length > options.maxBreadcrumbs) {
       _breadcrumbs.removeFirst();
     }
+    onBreadcrumb?.call();
   }
 
   /// Never throws. Returns the `event_id`, or null when the event was dropped.
@@ -104,6 +111,13 @@ class BliptraceClient {
       'tags': Map.of(tags),
     };
     return scrub(env, _scrubKeys) as Map<String, Object?>;
+  }
+
+  /// The event the watchdog sends if the app hangs now. One issue per screen:
+  /// the main isolate cannot be asked for its stack while it is busy.
+  Map<String, Object?> hangTemplate() {
+    final on = screen == null ? '' : ' on $screen';
+    return build('AppHang', 'App not responding$on', null, 'error', 'AppHang$on');
   }
 
   /// Sends queued envelopes oldest first. One flush at a time; stops at the first

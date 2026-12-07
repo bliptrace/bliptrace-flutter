@@ -77,6 +77,27 @@ void main() {
     expect(crumbs.last['type'], 'navigation');
   });
 
+  testWidgets('nameOf keeps tokens in route names off the wire', (tester) async {
+    final dir = Directory.systemTemp.createTempSync('bliptrace_name');
+    addTearDown(() {
+      Bliptrace.close();
+      dir.deleteSync(recursive: true);
+    });
+    await tester.runAsync(
+        () => Bliptrace.init(BliptraceOptions(key: 'k'), transport: RecordingTransport(), queueDirectory: dir));
+
+    await tester.pumpWidget(MaterialApp(
+      navigatorObservers: [BliptraceNavigatorObserver(nameOf: (r) => '/${r.settings.name!.split('/')[1]}')],
+      onGenerateRoute: (s) => MaterialPageRoute<void>(settings: s, builder: (_) => const Text('x')),
+    ));
+    tester.state<NavigatorState>(find.byType(Navigator)).pushNamed('/live/s3cret');
+    await tester.pumpAndSettle();
+
+    final event = Bliptrace.client!.hangTemplate();
+    expect('$event', isNot(contains('s3cret')));
+    expect((event['exception'] as Map)['message'], 'App not responding on /live');
+  });
+
   test('init without a key is a no-op and capture returns null', () async {
     TestWidgetsFlutterBinding.ensureInitialized();
     await Bliptrace.init(BliptraceOptions(key: ''));
