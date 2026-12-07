@@ -12,6 +12,7 @@ import 'package:stack_trace/stack_trace.dart';
 import 'core/client.dart';
 import 'core/queue.dart';
 import 'core/transport.dart';
+import 'core/watchdog.dart';
 import 'options.dart';
 
 /// Entry point. Call [init] once, before `runApp` (or pass `appRunner`).
@@ -21,6 +22,7 @@ class Bliptrace {
   static BliptraceClient? _client;
   static Timer? _timer;
   static _Lifecycle? _lifecycle;
+  static HangWatchdog? _watchdog;
   static String? _callerPackage;
 
   /// The package that called [init] — the app itself, since init runs from its `main`.
@@ -91,6 +93,20 @@ class Bliptrace {
       _timer = Timer.periodic(options.retryInterval, (_) => client.flush());
       _lifecycle ??= _Lifecycle()..attach();
       unawaited(client.flush()); // events left by a crash in the last run
+
+      final threshold = options.hangThreshold;
+      if (!kDebugMode && threshold != null && !options.ignoreErrors.contains('AppHang')) {
+        _watchdog?.stop();
+        final dog = _watchdog = HangWatchdog(
+          threshold: threshold,
+          queueDir: dir.path,
+          template: client.hangTemplate,
+          onRecovered: client.flush,
+        );
+        client.onBreadcrumb = dog.beat;
+        if (!_visible(WidgetsBinding.instance.lifecycleState)) dog.pause();
+        await dog.start();
+      }
     } catch (_) {
       // never break the host app
     }
@@ -127,6 +143,9 @@ class Bliptrace {
     } catch (_) {}
   }
 
+  static bool _visible(AppLifecycleState? s) =>
+      s == null || s == AppLifecycleState.resumed || s == AppLifecycleState.inactive;
+
   /// Never throws. Returns the queued `event_id`, or null when dropped.
   static Future<String?> captureException(Object error,
       {StackTrace? stackTrace, String level = 'error', String? fingerprintHint}) async {
@@ -154,6 +173,8 @@ class Bliptrace {
   static void close() {
     _timer?.cancel();
     _timer = null;
+    _watchdog?.stop();
+    _watchdog = null;
     _lifecycle?.detach();
     _lifecycle = null;
     _client = null;
@@ -167,6 +188,11 @@ class _Lifecycle with WidgetsBindingObserver {
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (Bliptrace._visible(state)) {
+      Bliptrace._watchdog?.resume();
+    } else {
+      Bliptrace._watchdog?.pause();
+    }
     if (state == AppLifecycleState.resumed || state == AppLifecycleState.paused) {
       Bliptrace.flush();
     }
@@ -176,12 +202,21 @@ class _Lifecycle with WidgetsBindingObserver {
 /// Records route changes as `navigation` breadcrumbs.
 /// `MaterialApp(navigatorObservers: [BliptraceNavigatorObserver()])`.
 class BliptraceNavigatorObserver extends NavigatorObserver {
-  void _crumb(String action, Route<dynamic>? to, Route<dynamic>? from) => Bliptrace.breadcrumb(
-        'navigation',
-        '$action ${to?.settings.name ?? to.runtimeType}',
-        type: 'navigation',
-        data: {'from': from?.settings.name, 'to': to?.settings.name},
-      );
+  BliptraceNavigatorObserver({this.nameOf});
+
+  /// What to call a route. Use it when route names carry ids or tokens, which
+  /// must not leave the device. Default: the route's name, else its type.
+  final String Function(Route<dynamic> route)? nameOf;
+
+  String? _name(Route<dynamic>? r) =>
+      r == null ? null : nameOf?.call(r) ?? r.settings.name ?? '${r.runtimeType}';
+
+  void _crumb(String action, Route<dynamic>? to, Route<dynamic>? from) {
+    final name = _name(to);
+    Bliptrace._client?.screen = name;
+    Bliptrace.breadcrumb('navigation', '$action $name',
+        type: 'navigation', data: {'from': _name(from), 'to': name});
+  }
 
   @override
   void didPush(Route<dynamic> route, Route<dynamic>? previousRoute) => _crumb('push', route, previousRoute);

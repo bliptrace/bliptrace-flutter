@@ -17,6 +17,7 @@ class BliptraceOptions {
     List<String>? scrubKeys,
     this.ignoreErrors = const [],
     this.inAppPackages = const [],
+    this.hangThreshold = const Duration(seconds: 3),
   })  : sampleRate = sampleRate.clamp(0.0, 1.0).toDouble(),
         scrubKeys = scrubKeys ?? defaultScrubKeys;
 
@@ -53,6 +54,10 @@ class BliptraceOptions {
 
   /// Packages whose frames count as in-app. Empty = the package that calls [Bliptrace.init].
   final List<String> inAppPackages;
+
+  /// The UI not answering for this long is reported as an `AppHang`. Null = off.
+  /// Off in debug builds, where a breakpoint looks like a hang.
+  final Duration? hangThreshold;
 
   Uri get ingestUri {
     final base = endpoint.replaceAll(RegExp(r'/+$'), '');

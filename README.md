@@ -7,6 +7,7 @@ Flutter SDK for [Bliptrace](https://bliptrace.com): it captures Dart and Flutter
 | Widget build, layout and paint errors | `FlutterError.onError` (your existing handler still runs) |
 | Uncaught async errors | `PlatformDispatcher.instance.onError` |
 | Zone errors | `runZonedGuarded`, when you pass `appRunner` |
+| App hangs (UI not answering for 3 s) | a watchdog isolate; release and profile builds only |
 | Anything you catch | `Bliptrace.captureException` |
 
 Supports Android, iOS, macOS, Windows and Linux. Flutter web is not supported yet (`init` is a no-op there). Native crashes (Kotlin/Swift/NDK) are not captured.
@@ -44,6 +45,16 @@ Screen breadcrumbs:
 MaterialApp(navigatorObservers: [BliptraceNavigatorObserver()], ...)
 ```
 
+If your route names carry ids or tokens (`/invite/{code}`), pass `nameOf` so they stay on the device:
+
+```dart
+BliptraceNavigatorObserver(nameOf: (route) => myScreenName(route))
+```
+
+## App hangs
+
+A frozen app throws nothing, so a second isolate watches the UI isolate. When it does not answer for `hangThreshold`, an `AppHang` event is written to disk straight away: closing the frozen app does not lose it. Events are grouped by the screen on top (from `BliptraceNavigatorObserver`) and carry the breadcrumbs and `hang.at_least_ms`. There is no stack trace: Dart cannot read a busy isolate's stack from outside. Nothing is watched while the app is in the background.
+
 ## Use
 
 ```dart
@@ -75,6 +86,7 @@ await Bliptrace.captureMessage('Payment retried', level: 'warning');
 | `retryInterval` | 60 s | Queue retry while the app is open (also retried on resume and on next launch) |
 | `scrubKeys` | password, token, authorization, cookie, … | Matching keys at any depth become `[REDACTED]` before leaving the device |
 | `ignoreErrors` | `[]` | Error type names to drop, e.g. `['SocketException']` |
+| `hangThreshold` | 3 s | Null turns hang reports off |
 | `inAppPackages` | the package that calls `init` | Frames from these packages drive grouping |
 
 ## How sending works

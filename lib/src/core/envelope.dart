@@ -3,7 +3,7 @@ import 'dart:math';
 import 'package:stack_trace/stack_trace.dart';
 
 const sdkName = 'bliptrace-flutter';
-const sdkVersion = '1.0.0';
+const sdkVersion = '1.1.0';
 const levels = ['debug', 'info', 'warning', 'error', 'fatal'];
 
 final _rng = Random.secure();
